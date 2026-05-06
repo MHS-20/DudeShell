@@ -138,3 +138,31 @@ static char **split_line(char *line) {
   tokens[pos] = NULL;
   return tokens;
 }
+
+static int launch(char **args) {
+  pid_t pid;
+  int status;
+
+  pid = fork();
+
+  if (pid == 0) {
+    signal(SIGINT, SIG_DFL);
+    signal(SIGTSTP, SIG_DFL);
+
+    if (execvp(args[0], args) < 0) {
+      fprintf(stderr, COL_RED "%s: %s: command not found\n" COL_RESET,
+              SHELL_NAME, args[0]);
+    }
+
+    exit(EXIT_FAILURE);
+
+  } else if (pid < 0) {
+    perror(SHELL_NAME ": fork");
+  } else {
+    do {
+      waitpid(pid, &status, WUNTRACED);
+    } while (!WIFEXITED(status) && !WIFSIGNALED(status));
+  }
+
+  return 1;
+}
