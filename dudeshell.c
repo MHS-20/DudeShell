@@ -166,3 +166,65 @@ static int launch(char **args) {
 
   return 1;
 }
+
+static int execute(char **args) {
+  int i;
+
+  if (args[0] == NULL)
+    return 1;
+
+  for (int i = 0; i < num_builtins(); i++) {
+    if (strcmp(args[0], builtin_names[i]) == 0) {
+      return (*builtin_funcs[i])(args);
+    }
+  }
+
+  return launch(args);
+}
+
+int builtin_cd(char **args) {
+  if (args[1] == NULL) {
+    const char *home = getenv("HOME");
+    if (home == NULL) {
+      fprintf(stderr, COL_RED "%s: cd: HOME not set\n" COL_RESET, SHELL_NAME);
+      return 1;
+    }
+    if (chdir(home) != 0)
+      perror(SHELL_NAME ": cd");
+  } else {
+    if (chdir(args[1]) != 0)
+      perror(SHELL_NAME ": cd");
+  }
+
+  return 1;
+}
+
+int builtin_pwd(char **args) {
+  (void)args;
+  char cwd[4096];
+  if (getcwd(cwd, sizeof(cwd)) != NULL) {
+    printf("%s\n", cwd);
+  } else {
+    perror(SHELL_NAME ": pwd");
+  }
+  return 1;
+}
+
+int builtin_help(char **args) {
+  int i;
+  (void)args;
+
+  printf(COL_BOLD_CYAN "%s - a minimal Unix shell\n" COL_RESET, SHELL_NAME);
+  printf("Built-in commands:\n");
+  for (int i = 0; i < num_builtins(); i++) {
+    printf("  %s\n", builtin_names[i]);
+    printf("All other commands are looked up in $PATH and executed\n"
+           "via fork() + execvp().  Use man <command> for details.\n");
+  }
+  return 1;
+}
+
+int builtin_exit(char **args) {
+  (void)args;
+  return 0;
+}
