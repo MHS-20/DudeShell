@@ -9,7 +9,7 @@
 #define SHELL_NAME "dude"
 #define LINE_BUFSIZE 1024
 #define TOK_BUFSIZE 64
-#define TOK_DELIM "\t\r\n\a"
+#define TOK_DELIM " \t\r\n\a"
 
 #define COL_RESET "\033[0m"
 #define COL_BOLD_GREEN "\033[1;32m"
@@ -168,8 +168,6 @@ static int launch(char **args) {
 }
 
 static int execute(char **args) {
-  int i;
-
   if (args[0] == NULL)
     return 1;
 
@@ -211,9 +209,7 @@ int builtin_pwd(char **args) {
 }
 
 int builtin_help(char **args) {
-  int i;
   (void)args;
-
   printf(COL_BOLD_CYAN "%s - a minimal Unix shell\n" COL_RESET, SHELL_NAME);
   printf("Built-in commands:\n");
   for (int i = 0; i < num_builtins(); i++) {
