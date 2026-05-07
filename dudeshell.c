@@ -1,3 +1,4 @@
+#include "keyboard_input.h"
 #include <setjmp.h>
 #include <signal.h>
 #include <stdio.h>
@@ -225,18 +226,26 @@ int builtin_exit(char **args) {
   return 0;
 }
 
-void print_prompt() {
+char *get_prompt(void) {
   char cwd[4096];
-  char *user = getenv("USER");
+  const char *user = getenv("USER");
+
   if (user == NULL)
     user = "user";
-  if (getcwd(cwd, sizeof(cwd)) == NULL) {
+
+  if (getcwd(cwd, sizeof(cwd)) == NULL)
     snprintf(cwd, sizeof(cwd), "?");
-  }
-  printf(COL_BOLD_GREEN "%s" COL_RESET "@" COL_BOLD_CYAN "%s" COL_RESET " $ ",
-         user, cwd);
-  fflush(stdout);
-  return;
+
+  int bufsize = 5000;
+  char *prompt = malloc(bufsize);
+  if (!prompt)
+    return NULL;
+
+  snprintf(prompt, bufsize,
+           COL_BOLD_GREEN "%s" COL_RESET "@" COL_BOLD_CYAN "%s" COL_RESET " $ ",
+           user, cwd);
+
+  return prompt;
 }
 
 static void shell_loop(void) {
@@ -249,9 +258,9 @@ static void shell_loop(void) {
     }
     jump_active = 1;
 
-    print_prompt();
-
-    line = readline();
+    char *prompt = get_prompt();
+    line = read_line(prompt);
+    free(prompt);
     if (line == NULL) {
       printf("\n");
       break;
@@ -264,10 +273,11 @@ static void shell_loop(void) {
 
     args = split_line(line);
     status = execute(args);
-
+    history_add(line);
     free(args);
     free(line);
   } while (status);
+  history_free();
 }
 
 int main(void) {

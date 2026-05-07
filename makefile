@@ -4,7 +4,7 @@ DBGFLAGS= -g3 -fsanitize=address,undefined   # extra checks in debug mode
 LDFLAGS =                                     # no extra libs needed
 
 TARGET  = dudeshell
-SRC     = dudeshell.c
+SRC     = dudeshell.c keyboard_input.c
 OBJ     = $(SRC:.c=.o)
 
 .PHONY: all
