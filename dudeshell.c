@@ -1,3 +1,4 @@
+#include "builtins.h"
 #include "keyboard_input.h"
 #include <setjmp.h>
 #include <signal.h>
@@ -19,29 +20,6 @@
 
 static sigjmp_buf jump_env;
 static volatile sig_atomic_t jump_active = 0;
-
-int builtin_cd(char **args);
-int builtin_help(char **args);
-int builtin_exit(char **args);
-int builtin_pwd(char **args);
-
-static const char *builtin_names[] = {
-    "cd",
-    "help",
-    "exit",
-    "pwd",
-};
-
-static int (*builtin_funcs[])(char **) = {
-    &builtin_cd,
-    &builtin_help,
-    &builtin_exit,
-    &builtin_pwd,
-};
-
-static int num_builtins(void) {
-  return (int)(sizeof(builtin_names) / sizeof(builtin_names[0]));
-}
 
 static void sigint_handler(int signo) {
   (void)signo;
@@ -69,42 +47,6 @@ static void setup_signals(void) {
   if (sigaction(SIGTSTP, &sa_tstp, NULL) == -1) {
     perror(SHELL_NAME ": sigaction SIGTSTP");
     exit(EXIT_FAILURE);
-  }
-}
-
-static char *readline(void) {
-  int bufsize = LINE_BUFSIZE;
-  int pos = 0;
-  char *buf = malloc(sizeof(char) * bufsize);
-  int c;
-
-  if (!buf) {
-    fprintf(stderr, COL_RED "%s: allocation error\n" COL_RESET, SHELL_NAME);
-    exit(EXIT_FAILURE);
-  }
-
-  while (1) {
-    c = getchar();
-    if (c == EOF) {
-      free(buf);
-      return NULL;
-    }
-
-    if (c == '\n') {
-      buf[pos] = '\0';
-      return buf;
-    }
-
-    buf[pos++] = (char)c;
-
-    if (pos >= bufsize) {
-      bufsize += LINE_BUFSIZE;
-      buf = realloc(buf, bufsize);
-      if (!buf) {
-        fprintf(stderr, COL_RED "%s: allocation error\n" COL_RESET, SHELL_NAME);
-        exit(EXIT_FAILURE);
-      }
-    }
   }
 }
 
@@ -172,58 +114,11 @@ static int execute(char **args) {
   if (args[0] == NULL)
     return 1;
 
-  for (int i = 0; i < num_builtins(); i++) {
-    if (strcmp(args[0], builtin_names[i]) == 0) {
-      return (*builtin_funcs[i])(args);
-    }
-  }
+  int result = builtins_execute(args);
+  if (result != -1)
+    return result;
 
   return launch(args);
-}
-
-int builtin_cd(char **args) {
-  if (args[1] == NULL) {
-    const char *home = getenv("HOME");
-    if (home == NULL) {
-      fprintf(stderr, COL_RED "%s: cd: HOME not set\n" COL_RESET, SHELL_NAME);
-      return 1;
-    }
-    if (chdir(home) != 0)
-      perror(SHELL_NAME ": cd");
-  } else {
-    if (chdir(args[1]) != 0)
-      perror(SHELL_NAME ": cd");
-  }
-
-  return 1;
-}
-
-int builtin_pwd(char **args) {
-  (void)args;
-  char cwd[4096];
-  if (getcwd(cwd, sizeof(cwd)) != NULL) {
-    printf("%s\n", cwd);
-  } else {
-    perror(SHELL_NAME ": pwd");
-  }
-  return 1;
-}
-
-int builtin_help(char **args) {
-  (void)args;
-  printf(COL_BOLD_CYAN "%s - a minimal Unix shell\n" COL_RESET, SHELL_NAME);
-  printf("Built-in commands:\n");
-  for (int i = 0; i < num_builtins(); i++) {
-    printf("  %s\n", builtin_names[i]);
-    printf("All other commands are looked up in $PATH and executed\n"
-           "via fork() + execvp().  Use man <command> for details.\n");
-  }
-  return 1;
-}
-
-int builtin_exit(char **args) {
-  (void)args;
-  return 0;
 }
 
 char *get_prompt(void) {
