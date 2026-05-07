@@ -14,3 +14,9 @@ Signal handling:
 - SIGINT (Ctrl-C) print a new line with the prompt instead of killing the shell;
 - SIGTSTP (Ctrl-Z) ignored in the shell but restored to default for commands;
 - Ctrl-D (EOF) exits cleanly;
+
+Missing:
+
+- pipe ( | )
+- redirections
+- escaping
