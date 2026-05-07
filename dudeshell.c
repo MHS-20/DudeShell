@@ -228,3 +228,54 @@ int builtin_exit(char **args) {
   (void)args;
   return 0;
 }
+
+void print_prompt() {
+  char cwd[4096];
+  char *user = getenv("USER");
+  if (user == NULL)
+    user = "user";
+  if (getcwd(cwd, sizeof(cwd)) == NULL) {
+    snprintf(cwd, sizeof(cwd), "?");
+  }
+  printf(COL_BOLD_GREEN "%s" COL_RESET "@" COL_BOLD_CYAN "%s" COL_RESET " $ ",
+         user, cwd);
+  fflush(stdout);
+  return;
+}
+
+static void shell_loop(void) {
+  char *line;
+  char **args;
+  int status = 1;
+
+  do {
+    if (sigsetjmp(jump_env, 1) == 1) {
+    }
+    jump_active = 1;
+
+    print_prompt();
+
+    line = readline();
+    if (line == NULL) {
+      printf("\n");
+      break;
+    }
+
+    if (line[0] == '\0') {
+      free(line);
+      continue;
+    }
+
+    args = split_line(line);
+    status = execute(args);
+
+    free(args);
+    free(line);
+  } while (status);
+}
+
+int main(void) {
+  setup_signals();
+  shell_loop();
+  return EXIT_SUCCESS;
+}
