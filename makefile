@@ -1,10 +1,10 @@
 CC      = gcc
 CFLAGS  = -Wall -Wextra -std=gnu99
-DBGFLAGS= -g3 -fsanitize=address,undefined   # extra checks in debug mode
-LDFLAGS =                                     # no extra libs needed
+DBGFLAGS= -g3 -fsanitize=address,undefined
+LDFLAGS =
 
 TARGET  = dudeshell
-SRC     = dudeshell.c keyboard_input.c builtins.c
+SRC     = src/dudeshell.c src/keyboard_input.c src/builtins.c
 OBJ     = $(SRC:.c=.o)
 
 .PHONY: all
